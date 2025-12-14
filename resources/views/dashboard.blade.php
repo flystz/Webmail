@@ -30,14 +30,12 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach($emails as $email)
                     <tr>
-{{-- <pre>
-{{ print_r($emails->toArray()) }}
-</pre> --}}
-                        <td>{{ $email->id_email }}</td>
-                        <td>{{ $email->email_to }}</td>
-                        <td>{{ $email->email_subject }}</td>
-                        <td>{{ $email->status }}</td>
-                        <td>{{ $email->create_date }}</td>
+
+                        <td>{{ $email->ID_EMAIL }}</td>
+                        <td>{{ $email->EMAIL_TO }}</td>
+                        <td>{{ $email->EMAIL_SUBJECT }}</td>
+                        <td>{{ $email->STATUS }}</td>
+                        <td>{{ $email->CREATE_DATE }}</td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -59,10 +57,10 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach($logs as $log)
                     <tr>
-                        <td class="px-3 py-2 text-sm">{{ $log->id_email_log}}</td>
-                        <td class="px-3 py-2 text-sm">{{ $log->id_email }}</td>
-                        <td class="px-3 py-2 text-sm">{{ $log->status }}</td>
-                        <td class="px-3 py-2 text-sm">{{ $log->create_date }}</td>
+                        <td class="px-3 py-2 text-sm">{{ $log->ID_EMAIL_LOG}}</td>
+                        <td class="px-3 py-2 text-sm">{{ $log->ID_EMAIL }}</td>
+                        <td class="px-3 py-2 text-sm">{{ $log->STATUS }}</td>
+                        <td class="px-3 py-2 text-sm">{{ $log->CREATE_DATE }}</td>
                     </tr>
                     @endforeach
                 </tbody>
