@@ -11,7 +11,6 @@ class EmailDashboardController extends Controller
     {
         $emails = IW_EMAIL::orderBy('CREATE_DATE', 'desc')->get();
         $logs = IW_EMAIL_LOG::orderBy('CREATE_DATE', 'desc')->get();
-
         return view('dashboard', compact('emails', 'logs'));
     }
 }

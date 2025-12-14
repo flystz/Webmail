@@ -7,6 +7,7 @@ use App\Mail\KirimEmail;
 use App\Models\IW_EMAIL;
 use App\Models\IW_EMAIL_LOG;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ProsesEmailCommand extends Command
@@ -30,55 +31,71 @@ class ProsesEmailCommand extends Command
      */
     public function handle()
     {
-        $emails = IW_EMAIL::where('STATUS', 'HARUS_DIKIRIM')->get();
+        $emails = IW_EMAIL::where('status', 'HARUS_DIKIRIM')->get();
+//bikin validasi nanti klo butuh
+        if($emails->isEmpty()){
+            $this->info("Tidak ada email yang harus dikirim.");
+            return;
+        }
 
-    if($emails->isEmpty()){
-        $this->info("Tidak ada email yang harus dikirim.");
-        return;
-    }
+        foreach ($emails as $email) {
+            try {
+                $this->line("Processing email ID: {$email->id_email}");
+                
+                // Validasi EMAIL_TO
+                if (empty($email->email_to)) {
+                    $this->error("Email ID {$email->id_email} tidak memiliki alamat tujuan.");
+                    continue;
+                }
 
-    foreach ($emails as $email) {
-        try {
-            // Validasi email_to
-            if (empty($email->EMAIL_TO)) {
-                $this->error("Email ID {$email->ID_EMAIL} tidak memiliki alamat tujuan.");
-                continue;
-            }
+                $this->line("Sending email to: {$email->email_to}");
+                Mail::to($email->email_to)->send(new KirimEmail($email));
+                $this->line("Email sent successfully");
 
-            Mail::to($email->EMAIL_TO)->send(new KirimEmail($email));
+                // Update status ke TERKIRIM - gunakan lowercase untuk key
+                $updated = DB::table('IW_EMAIL')
+                    ->where('id_email', $email->id_email)
+                    ->update(['status' => 'TERKIRIM']);
+                
+                $this->line("Status update result: " . ($updated ? 'SUCCESS' : 'FAILED'));
 
-            $email->STATUS = 'TERKIRIM';
-            $email->save();
+                // Create log
+                $emailId = ($email->id_email ?? null);
 
-            IW_EMAIL_LOG::create([
+                IW_EMAIL_LOG::create([
                 'ID_EMAIL_LOG' => (string) Str::uuid(),
-                'ID_EMAIL' => (string) $email->ID_EMAIL,
+                'ID_EMAIL' => (string) $emailId,
                 'STATUS' => 'TERKIRIM',
                 'CREATE_BY' => 'SYSTEM',
                 'CREATE_DATE' => now(),
             ]);
 
-            $this->info("Email {$email->EMAIL_TO} berhasil dikirim.");
+                $this->info("Email {$email->email_to} berhasil dikirim.");
 
-        } catch (\Exception $e) {
-            $emailId = ($email->ID_EMAIL ?? null);
-            $email->STATUS = 'GAGAL';
-            $email->save();
+            } catch (\Exception $e) {
+                $this->error("ERROR: " . $e->getMessage());
+                
+                $emailId = ($email->id_email ?? null);
+                
+                // Update status ke GAGAL - gunakan lowercase untuk key
+                $updated = DB::table('IW_EMAIL')
+                    ->where('id_email', $emailId)
+                    ->update(['status' => 'GAGAL']);
+                
+                $this->line("Error status update result: " . ($updated ? 'SUCCESS' : 'FAILED'));
 
-            IW_EMAIL_LOG::create([
-                'ID_EMAIL_LOG' => (string) Str::uuid(),
-                'ID_EMAIL' => (string) $emailId,
-                'STATUS' => 'GAGAL',
-                'CREATE_BY' => 'SYSTEM',
-                'CREATE_DATE' => now(),
-            ]);
+                // Create log
+                    IW_EMAIL_LOG::create([
+                        'ID_EMAIL_LOG' => (string) Str::uuid(),
+                        'ID_EMAIL' => (string) $emailId,
+                        'STATUS' => 'GAGAL',
+                        'CREATE_BY' => 'SYSTEM',
+                        'CREATE_DATE' => now(),
+                    ]);
 
-            $this->error("Gagal mengirim email {$email->EMAIL_TO}: " . $e->getMessage());
+                $this->error("Gagal mengirim email {$email->email_to}: " . $e->getMessage());
+            }
         }
-    }
-    
-    $this->info("Proses email selesai.");
-}
-
-
+        
+        $this->info("Proses email selesai.");    }
 }
